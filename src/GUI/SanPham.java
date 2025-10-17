@@ -1,0 +1,489 @@
+package GUI;
+
+import BUS.SanPhamBUS;
+import DAO.KhuVucKhoDAO;
+import DAO.LoaiDAO;
+import DAO.SanPhamDAO;
+import DAO.ThuongHieuDAO;
+import DAO.XuatXuDAO;
+import DTO.SanPhamDTO;
+import GUI.SPham.ChiTietSanPham;
+import GUI.SPham.SuaSanPham;
+import GUI.SPham.ThemSanPham;
+import com.formdev.flatlaf.extras.FlatSVGIcon;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.text.DecimalFormat;
+import java.util.ArrayList;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import javax.swing.JButton;
+import javax.swing.JFileChooser;
+import javax.swing.JOptionPane;
+import javax.swing.JScrollPane;
+import javax.swing.SwingConstants;
+import javax.swing.border.EmptyBorder;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.DefaultTableModel;
+import org.apache.poi.EncryptedDocumentException;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JPanel.java to edit this template
+ */
+/**
+ *
+ * @author ADMIN
+ */
+public class SanPham extends javax.swing.JPanel implements ActionListener {
+
+    /**
+     * Creates new form SanPham
+     */
+    SanPhamBUS sanPhamBus = new SanPhamBUS();
+    ThuongHieuDAO thuongHieuDAO;
+    LoaiDAO loaiDAO;
+    XuatXuDAO xuatXuDAO;
+    KhuVucKhoDAO khuVucKhoDAO;
+    ThemSanPham themSanPham;
+    SuaSanPham suaSanPham;
+    ChiTietSanPham chiTietSanPham;
+    public SanPhamBUS sanPhamBUS;
+
+    public ArrayList<DTO.SanPhamDTO> listSanPham;
+    private final Color hoverColor = new Color(187, 222, 251);
+    Color BackgroundColor = new Color(240, 247, 250);
+
+    public SanPham(ArrayList<Integer> arr) throws IOException {
+        initComponents();
+
+        this.setOpaque(false);
+        this.setBorder(new EmptyBorder(10, 10, 10, 10));
+        setPreferredSize(new Dimension(1200, 800));
+
+        pnlCenter.setBorder(new EmptyBorder(20, 0, 0, 0));
+
+        pnlCenter.setBackground(BackgroundColor);
+
+        addIcon();
+        tblSanPham.setFocusable(false);
+        tblSanPham.setDefaultEditor(Object.class, null); // set ko cho sửa dữ liệu trên table
+        tblSanPham.getColumnModel().getColumn(1).setPreferredWidth(180);
+        tblSanPham.setFocusable(false);
+        tblSanPham.setAutoCreateRowSorter(true);
+
+        btnThemSP.addActionListener(this);
+        btnSuaSP.addActionListener(this);
+        btnXoaSP.addActionListener(this);
+        btnChiTietSP.addActionListener(this);
+        btnXuatExcelSP.addActionListener(this);
+
+        addHoverBtn();
+
+        if(arr.get(0) == 0) btnThemSP.setEnabled(false);
+        if(arr.get(1) == 0) btnSuaSP.setEnabled(false);
+        if(arr.get(2) == 0) btnXoaSP.setEnabled(false);
+        if(arr.get(3) == 0) btnChiTietSP.setEnabled(false);
+        hienThiListSanPham();
+
+        JScrollPane scrollPane = new JScrollPane(pnlTop);
+//        scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scrollPane.setBorder(null);
+        this.add(scrollPane, java.awt.BorderLayout.NORTH);
+
+    }
+
+//    private void timKiemSanPham(String keyword) {
+//        ArrayList<SanPhamDTO> ketQuaTimKiem = new ArrayList<>();
+//        DefaultTableModel model = (DefaultTableModel) tblSanPham.getModel();
+//        for (int i = 0; i < model.getRowCount(); i++) {
+//            String tenSanPham = (String) model.getValueAt(i, 1);
+//            int maSanPham = (int) model.getValueAt(i, 0);
+//            String sizeSanPham = (String) model.getValueAt(i, 3);
+//            if (tenSanPham.toLowerCase().contains(keyword.toLowerCase())
+//                    || String.valueOf(maSanPham).contains(keyword)
+//                    || String.valueOf(sizeSanPham).contains(keyword)) {
+//                ketQuaTimKiem.add(sanPhamBus.selectByID(maSanPham));
+//            }
+//        }
+//        hienThiListSanPham(ketQuaTimKiem);
+//    }
+
+//    public void hienThiListSanPham(ArrayList<SanPhamDTO> a) {
+//        thuongHieuDAO = new ThuongHieuDAO();
+//        loaiDAO = new LoaiDAO();
+//        xuatXuDAO = new XuatXuDAO();
+//        khuVucKhoDAO = new KhuVucKhoDAO();
+//        sanPhamBUS = new SanPhamBUS();
+//        DefaultTableModel model = (DefaultTableModel) tblSanPham.getModel();
+//        model.setRowCount(0);
+//        for (SanPhamDTO sanPham : a) {
+//            Object[] row = {
+//                sanPham.getMasp(),
+//                sanPham.getTensp(),
+//                sanPham.getSoluongton(),
+//                sanPham.getSize(),
+//                loaiDAO.selectById(sanPham.getLoai()).getTenloai(),
+//                thuongHieuDAO.selectById(sanPham.getThuonghieu()).getTenthuonghieu(),
+//                xuatXuDAO.selectById(sanPham.getXuatxu()).getTenxuatxu(), // Giá trị ở giữa thứ 7
+//                khuVucKhoDAO.selectById(sanPham.getKhuvuckho()).getTenkhuvuc(),
+//                formatTien(sanPham.getGianhap()),
+//                formatTien(sanPham.getGiaxuat())};
+//            model.addRow(row);
+//        }
+//
+//        // Tạo renderer để hiển thị nội dung ở giữa ô
+//        DefaultTableCellRenderer centerRenderer = new DefaultTableCellRenderer();
+//        centerRenderer.setHorizontalAlignment(SwingConstants.CENTER);
+//
+//        // Áp dụng renderer cho từng cột trong bảng
+//        for (int i = 0; i < tblSanPham.getColumnCount(); i++) {
+//            tblSanPham.getColumnModel().getColumn(i).setCellRenderer(centerRenderer);
+//        }
+//    }
+
+    public void hienThiListSanPham() {
+        thuongHieuDAO = new ThuongHieuDAO();
+        loaiDAO = new LoaiDAO();
+        xuatXuDAO = new XuatXuDAO();
+        khuVucKhoDAO = new KhuVucKhoDAO();
+        sanPhamBUS = new SanPhamBUS();
+        listSanPham = sanPhamBUS.getAllSanPham();
+        DefaultTableModel model = (DefaultTableModel) tblSanPham.getModel();
+        model.setRowCount(0);
+        for (SanPhamDTO sanPham : listSanPham) {
+            Object[] row = {
+                sanPham.getMasp(),
+                sanPham.getTensp(),
+                sanPham.getSoluongton(),
+                sanPham.getSize(),
+                loaiDAO.selectById(sanPham.getLoai()).getTenloai(),
+                thuongHieuDAO.selectById(sanPham.getThuonghieu()).getTenthuonghieu(),
+                xuatXuDAO.selectById(sanPham.getXuatxu()).getTenxuatxu(), // Giá trị ở giữa thứ 7
+                khuVucKhoDAO.selectById(sanPham.getKhuvuckho()).getTenkhuvuc(),
+                formatTien(sanPham.getGianhap()),
+                formatTien(sanPham.getGiaxuat())};
+            model.addRow(row);
+        }
+
+        // Tạo renderer để hiển thị nội dung ở giữa ô
+        DefaultTableCellRenderer centerRenderer = new DefaultTableCellRenderer();
+        centerRenderer.setHorizontalAlignment(SwingConstants.CENTER);
+
+        // Áp dụng renderer cho từng cột trong bảng
+        for (int i = 0; i < tblSanPham.getColumnCount(); i++) {
+            tblSanPham.getColumnModel().getColumn(i).setCellRenderer(centerRenderer);
+        }
+    }
+    
+    public void hienThiListSanPhamTheoTen(String key) {
+        thuongHieuDAO = new ThuongHieuDAO();
+        loaiDAO = new LoaiDAO();
+        xuatXuDAO = new XuatXuDAO();
+        khuVucKhoDAO = new KhuVucKhoDAO();
+        sanPhamBUS = new SanPhamBUS();
+        listSanPham = sanPhamBUS.getAllSanPhamTheoKey(key);
+        DefaultTableModel model = (DefaultTableModel) tblSanPham.getModel();
+        model.setRowCount(0);
+        for (SanPhamDTO sanPham : listSanPham) {
+            Object[] row = {
+                sanPham.getMasp(),
+                sanPham.getTensp(),
+                sanPham.getSoluongton(),
+                sanPham.getSize(),
+                loaiDAO.selectById(sanPham.getLoai()).getTenloai(),
+                thuongHieuDAO.selectById(sanPham.getThuonghieu()).getTenthuonghieu(),
+                xuatXuDAO.selectById(sanPham.getXuatxu()).getTenxuatxu(), // Giá trị ở giữa thứ 7
+                khuVucKhoDAO.selectById(sanPham.getKhuvuckho()).getTenkhuvuc(),
+                formatTien(sanPham.getGianhap()),
+                formatTien(sanPham.getGiaxuat())};
+            model.addRow(row);
+        }
+
+        // Tạo renderer để hiển thị nội dung ở giữa ô
+        DefaultTableCellRenderer centerRenderer = new DefaultTableCellRenderer();
+        centerRenderer.setHorizontalAlignment(SwingConstants.CENTER);
+
+        // Áp dụng renderer cho từng cột trong bảng
+        for (int i = 0; i < tblSanPham.getColumnCount(); i++) {
+            tblSanPham.getColumnModel().getColumn(i).setCellRenderer(centerRenderer);
+        }
+    }
+
+    public String formatTien(double tien) {
+        DecimalFormat decimalFormat = new DecimalFormat("#,##0 VND");
+        return decimalFormat.format(tien);
+    }
+
+    private void addIcon() {
+        btnThemSP.setIcon(new FlatSVGIcon("./icon/add.svg"));
+        btnSuaSP.setIcon(new FlatSVGIcon("./icon/edit.svg"));
+        btnXoaSP.setIcon(new FlatSVGIcon("./icon/delete.svg"));
+        btnXuatExcelSP.setIcon(new FlatSVGIcon("./icon/export_excel.svg"));
+        btnChiTietSP.setIcon(new FlatSVGIcon("./icon/detail.svg"));
+    }
+
+    private void addHoverBtn() {
+        addHoverEffect(btnThemSP);
+        addHoverEffect(btnXoaSP);
+        addHoverEffect(btnChiTietSP);
+        addHoverEffect(btnXuatExcelSP);
+        addHoverEffect(btnSuaSP);
+    }
+
+    private void addHoverEffect(JButton button) {
+        button.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseEntered(MouseEvent e) {
+                if (!button.isSelected()) {
+                    button.setBackground(hoverColor); // Khi di chuột vào, đổi màu nền 
+                }
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e) {
+                if (!button.isSelected()) {
+                    button.setBackground(Color.WHITE); // Khi di chuột ra khỏi, đổi lại màu nền mặc định
+                }
+            }
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        pnlTop = new javax.swing.JPanel();
+        btnThemSP = new javax.swing.JButton();
+        btnSuaSP = new javax.swing.JButton();
+        btnXoaSP = new javax.swing.JButton();
+        btnChiTietSP = new javax.swing.JButton();
+        btnXuatExcelSP = new javax.swing.JButton();
+        jLabel1 = new javax.swing.JLabel();
+        txtTimKiem = new javax.swing.JTextField();
+        pnlCenter = new javax.swing.JPanel();
+        jScrollPane2 = new javax.swing.JScrollPane();
+        tblSanPham = new javax.swing.JTable();
+
+        setPreferredSize(new java.awt.Dimension(1200, 800));
+        setLayout(new java.awt.BorderLayout());
+
+        pnlTop.setBackground(new java.awt.Color(255, 255, 255));
+        pnlTop.setPreferredSize(new java.awt.Dimension(1000, 80));
+
+        btnThemSP.setText("Thêm");
+        btnThemSP.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnThemSP.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnThemSPActionPerformed(evt);
+            }
+        });
+        pnlTop.add(btnThemSP);
+
+        btnSuaSP.setText("Sửa");
+        btnSuaSP.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        pnlTop.add(btnSuaSP);
+
+        btnXoaSP.setText("Xóa");
+        btnXoaSP.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnXoaSP.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnXoaSPActionPerformed(evt);
+            }
+        });
+        pnlTop.add(btnXoaSP);
+
+        btnChiTietSP.setText("Chi tiết");
+        btnChiTietSP.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        pnlTop.add(btnChiTietSP);
+
+        btnXuatExcelSP.setText("Xuất excel");
+        btnXuatExcelSP.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        pnlTop.add(btnXuatExcelSP);
+
+        jLabel1.setLabelFor(txtTimKiem);
+        jLabel1.setText("Tìm kiếm :");
+        pnlTop.add(jLabel1);
+
+        txtTimKiem.setPreferredSize(new java.awt.Dimension(100, 30));
+        txtTimKiem.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                txtTimKiemKeyPressed(evt);
+            }
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                txtTimKiemKeyReleased(evt);
+            }
+        });
+        pnlTop.add(txtTimKiem);
+
+        add(pnlTop, java.awt.BorderLayout.NORTH);
+
+        pnlCenter.setPreferredSize(new java.awt.Dimension(1200, 700));
+
+        tblSanPham.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+
+            },
+            new String [] {
+                "Mã sản phẩm", "Tên sản phẩm", "Số lượng tồn", "Size", "Loại", "Thương hiệu", "Xuất xứ", "Khu vực kho", "Giá nhập", "Giá xuất"
+            }
+        ));
+        tblSanPham.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                tblSanPhamMouseClicked(evt);
+            }
+        });
+        jScrollPane2.setViewportView(tblSanPham);
+
+        javax.swing.GroupLayout pnlCenterLayout = new javax.swing.GroupLayout(pnlCenter);
+        pnlCenter.setLayout(pnlCenterLayout);
+        pnlCenterLayout.setHorizontalGroup(
+            pnlCenterLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(jScrollPane2, javax.swing.GroupLayout.DEFAULT_SIZE, 1287, Short.MAX_VALUE)
+        );
+        pnlCenterLayout.setVerticalGroup(
+            pnlCenterLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(jScrollPane2, javax.swing.GroupLayout.DEFAULT_SIZE, 720, Short.MAX_VALUE)
+        );
+
+        add(pnlCenter, java.awt.BorderLayout.CENTER);
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void txtTimKiemKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtTimKiemKeyPressed
+        // TODO add your handling code here:
+//        if (evt.getKeyCode() == KeyEvent.VK_ENTER) {
+//            String keyword = txtTimKiem.getText().trim();
+//            timKiemSanPham(keyword);
+//        }
+    }//GEN-LAST:event_txtTimKiemKeyPressed
+
+    private void tblSanPhamMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tblSanPhamMouseClicked
+        // TODO add your handling code here:
+        if (evt.getClickCount() == 2) { // Kiểm tra sự kiện double-click
+            int row = tblSanPham.getSelectedRow();
+            // Lấy dữ liệu của sản phẩm từ dòng được chọn
+            int maSanPham = (int) tblSanPham.getValueAt(row, 0);
+            SanPhamDTO sanPham = sanPhamBus.selectByID(maSanPham);
+            // Hiển thị cửa sổ hoặc panel chi tiết sản phẩm với thông tin đã lấy được
+            chiTietSanPham = new ChiTietSanPham(sanPham);
+            chiTietSanPham.setLocationRelativeTo(null);
+            chiTietSanPham.setVisible(true);
+        }
+    }//GEN-LAST:event_tblSanPhamMouseClicked
+
+    private void btnThemSPActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnThemSPActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_btnThemSPActionPerformed
+
+    private void btnXoaSPActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnXoaSPActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_btnXoaSPActionPerformed
+
+    private void txtTimKiemKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtTimKiemKeyReleased
+        // TODO add your handling code here:
+        String key = txtTimKiem.getText();
+        hienThiListSanPhamTheoTen(key);
+    }//GEN-LAST:event_txtTimKiemKeyReleased
+
+    private void xoaSanPham() {
+    int selectedRow = tblSanPham.getSelectedRow();
+    if (selectedRow != -1) {
+        int maSP = (int) tblSanPham.getValueAt(selectedRow, 0);
+        int confirm = JOptionPane.showConfirmDialog(null, 
+            "Bạn có chắc chắn muốn xóa sản phẩm này?", 
+            "Xác nhận xóa", 
+            JOptionPane.YES_NO_OPTION);
+        
+        if (confirm == JOptionPane.YES_OPTION) {
+            String anhCanXoa = sanPhamBus.selectAnhByMaSP(maSP);
+            sanPhamBus = new SanPhamBUS();
+            boolean thanhCong = sanPhamBus.xoaSanPham(maSP);
+            if (thanhCong) {
+                JOptionPane.showMessageDialog(null, "Xóa sản phẩm thành công");
+                listSanPham = sanPhamBus.getAllSanPham();
+                hienThiListSanPham();
+            } else {
+                JOptionPane.showMessageDialog(null, "Xóa sản phẩm lỗi");
+            }
+        } else {
+            // Người dùng chọn không xóa
+            JOptionPane.showMessageDialog(null, "Hủy thao tác xóa sản phẩm.");
+        }
+    } else {
+        JOptionPane.showMessageDialog(null, "Vui lòng chọn sản phẩm để xóa");
+    }
+}
+
+    private SanPhamDTO selectSanPham() {
+        int selectedRow = tblSanPham.getSelectedRow();
+        SanPhamDTO result = null;
+        if (selectedRow != -1) {
+            int mathuonghieu = (int) tblSanPham.getValueAt(selectedRow, 0);
+            sanPhamBus = new SanPhamBUS();
+            result = sanPhamBus.selectByID(mathuonghieu);
+        }
+        return result;
+    }
+
+    @Override
+    public void actionPerformed(ActionEvent e) {
+        if (e.getSource() == btnThemSP) {
+            themSanPham = new ThemSanPham(this);
+            themSanPham.setLocationRelativeTo(null);
+            themSanPham.setVisible(true);
+        } else if (e.getSource() == btnXoaSP) {
+            xoaSanPham();
+        } else if (e.getSource() == btnSuaSP) {
+            if (selectSanPham() != null) {
+                suaSanPham = new SuaSanPham(selectSanPham(), this);
+                suaSanPham.setLocationRelativeTo(null);
+                suaSanPham.setVisible(true);
+            } else {
+                JOptionPane.showMessageDialog(null, "Vui lòng chọn sản phẩm");
+            }
+        }else if (e.getSource() == btnXuatExcelSP) {
+    try {
+        XuatExcel.exportJTableToExcel(tblSanPham);
+    } catch (IOException ex) {
+        Logger.getLogger(SanPham.class.getName()).log(Level.SEVERE, null, ex);
+    }
+}
+ else if (e.getSource() == btnChiTietSP) {
+            if (selectSanPham() != null) {
+                chiTietSanPham = new ChiTietSanPham(selectSanPham());
+                chiTietSanPham.setLocationRelativeTo(null);
+                chiTietSanPham.setVisible(true);
+            } else {
+                JOptionPane.showMessageDialog(null, "Vui lòng chọn sản phẩm");
+            }
+        }
+    }
+
+
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnChiTietSP;
+    private javax.swing.JButton btnSuaSP;
+    private javax.swing.JButton btnThemSP;
+    private javax.swing.JButton btnXoaSP;
+    private javax.swing.JButton btnXuatExcelSP;
+    private javax.swing.JLabel jLabel1;
+    private javax.swing.JScrollPane jScrollPane2;
+    private javax.swing.JPanel pnlCenter;
+    private javax.swing.JPanel pnlTop;
+    private javax.swing.JTable tblSanPham;
+    private javax.swing.JTextField txtTimKiem;
+    // End of variables declaration//GEN-END:variables
+}

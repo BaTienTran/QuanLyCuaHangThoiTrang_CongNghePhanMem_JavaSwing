@@ -1,0 +1,13 @@
+
+1. Server Setup
+- Navigate to: xampp/mysql/bin/my.ini
+- Find the line: # bind-address="127.0.0.1" change "127.0.0.1" to "0.0.0.0". Save
+- Open Xampp, start Apache and MySQL
+- Choose: quanlycuahangbanquanao
+- Go to: SQL and run this: GRANT ALL PRIVILEGES ON *.* TO 'username'@'%' IDENTIFIED BY 'password'; FLUSH PRIVILEGES;
+- Run - cmd - ipconfig. Find IPv4 address and share this ip with the user
+
+2. User Setup
+- Open project quanlycuahangbanquanao in NetBeans
+- Find file config. Change database URL to "jdbc:mysql://<IP_Server>:3306/quanlycuahangbanquanao". Check and change username password
+- Run project....
